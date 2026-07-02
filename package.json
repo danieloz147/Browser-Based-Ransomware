@@ -1,0 +1,12 @@
+{
+  "name": "cloudguard-poc",
+  "version": "1.0.0",
+  "description": "Pentest POC - Browser ransomware via File System Access API",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

@@ -1,0 +1,5 @@
+node_modules/
+master.key
+sessions.json
+*.log
+.env

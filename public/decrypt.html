@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CloudGuard: Recovery Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<style>
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
+}
+:root{
+  --bg:    #020D07;
+  --surf:  #061209;
+  --surf2: #0A1E0F;
+  --g1:    #22C55E;
+  --g2:    #16A34A;
+  --g3:    #15803D;
+  --g-dim: rgba(34,197,94,.12);
+  --g-bdr: rgba(34,197,94,.25);
+  --g-bdr2:rgba(34,197,94,.45);
+  --red:   #EF4444;
+  --t1:    #E8F5EC;
+  --t2:    #A7C9B0;
+  --t3:    #6B9478;
+  --t4:    #3D6349;
+  --sans:  'Plus Jakarta Sans', system-ui, sans-serif;
+  --mono:  'IBM Plex Mono', monospace;
+}
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{font-size:120%}
+html,body{
+  height:100dvh;overflow:hidden;
+  font-family:var(--sans);
+  background:var(--bg);
+  color:var(--t1);
+  -webkit-font-smoothing:antialiased;
+}
+
+.state{position:fixed;inset:0;display:none;flex-direction:column}
+.state.active{display:flex}
+
+/* ── TOP NAV ── */
+.topnav{
+  flex-shrink:0;height:52px;
+  background:rgba(6,18,9,.95);
+  border-bottom:1px solid var(--g-bdr);
+  display:flex;align-items:center;
+  padding:0 20px;z-index:10;
+  backdrop-filter:blur(8px);
+}
+.tn-logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.tn-logo-icon{
+  width:30px;height:30px;
+  background:linear-gradient(135deg,var(--g2),var(--g3));
+  border-radius:8px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 10px rgba(34,197,94,.35);
+}
+.tn-logo-name{font-size:.9rem;font-weight:800;color:var(--t1);letter-spacing:-.02em}
+.tn-logo-ver{font-size:.58rem;color:var(--t3);margin-top:1px}
+.tn-sep{width:1px;height:20px;background:var(--g-bdr);margin:0 14px}
+.tn-badge{
+  padding:3px 10px;border-radius:20px;
+  font-size:.6rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  background:rgba(34,197,94,.15);color:var(--g1);border:1px solid var(--g-bdr);
+}
+.tn-right{margin-left:auto}
+.tn-admin-badge{
+  padding:4px 12px;border-radius:6px;
+  font-size:.66rem;font-weight:700;letter-spacing:.04em;
+  background:rgba(34,197,94,.08);color:var(--g1);border:1px solid var(--g-bdr);
+}
+.tn-dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--g1);
+  box-shadow:0 0 6px var(--g1);
+  animation:pulse-dot 2s ease-in-out infinite;
+  margin-right:8px;display:inline-block;vertical-align:middle;
+}
+@keyframes pulse-dot{0%,100%{opacity:1;box-shadow:0 0 6px var(--g1)}50%{opacity:.5;box-shadow:0 0 12px var(--g1)}}
+
+/* ══ AUTH ══ */
+#auth{
+  flex-direction:row;
+  background:var(--bg);
+}
+
+/* Left branding panel */
+.auth-left{
+  flex:1;
+  position:relative;
+  background:linear-gradient(160deg,#041A0A 0%,#020D07 60%,#020D07 100%);
+  border-right:1px solid var(--g-bdr);
+  display:flex;flex-direction:column;
+  align-items:flex-start;justify-content:center;
+  padding:48px 52px;
+  overflow:hidden;
+}
+.auth-left::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 20% 50%,rgba(34,197,94,.08) 0%,transparent 65%);
+  pointer-events:none;
+}
+.auth-left::after{
+  content:'';position:absolute;
+  right:-120px;top:50%;transform:translateY(-50%);
+  width:340px;height:340px;border-radius:50%;
+  border:1px solid rgba(34,197,94,.08);
+  box-shadow:0 0 0 60px rgba(34,197,94,.03),0 0 0 120px rgba(34,197,94,.015);
+  pointer-events:none;
+}
+.al-logo{
+  display:flex;align-items:center;gap:13px;margin-bottom:44px;
+  position:relative;z-index:1;
+}
+.al-logo-icon{
+  width:46px;height:46px;
+  background:linear-gradient(135deg,var(--g2),var(--g3));
+  border-radius:12px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 18px rgba(34,197,94,.4);
+}
+.al-logo-name{font-size:1.25rem;font-weight:800;color:var(--t1);letter-spacing:-.03em}
+.al-logo-ver{font-size:.65rem;color:var(--t3);margin-top:2px}
+.al-headline{
+  position:relative;z-index:1;
+  font-size:1.9rem;font-weight:800;line-height:1.2;letter-spacing:-.03em;
+  color:var(--t1);margin-bottom:16px;
+}
+.al-headline em{font-style:normal;color:var(--g1)}
+.al-sub{
+  position:relative;z-index:1;
+  font-size:.82rem;color:var(--t2);line-height:1.7;max-width:380px;margin-bottom:36px;
+}
+.al-feats{position:relative;z-index:1;display:flex;flex-direction:column;gap:12px}
+.al-feat{display:flex;align-items:center;gap:12px}
+.al-feat-dot{
+  width:24px;height:24px;flex-shrink:0;
+  background:rgba(34,197,94,.1);border:1px solid var(--g-bdr);border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+}
+.al-feat-text{font-size:.74rem;color:var(--t2)}
+.al-feat-text strong{color:var(--t1);font-weight:600}
+
+/* Right form panel */
+.auth-right{
+  width:420px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  padding:40px 44px;
+  background:var(--surf);
+}
+@media(max-width:760px){
+  #auth{flex-direction:column}
+  .auth-left{display:none}
+  .auth-right{width:100%;flex:1;padding:32px 24px}
+}
+
+.auth-form-wrap{width:100%}
+.auth-form-title{
+  font-size:1.15rem;font-weight:800;color:var(--t1);letter-spacing:-.03em;margin-bottom:6px;
+}
+.auth-form-sub{font-size:.72rem;color:var(--t2);line-height:1.55;margin-bottom:28px}
+
+.auth-body{/* kept for field/button compat */}
+
+.field{margin-bottom:14px}
+.field label{
+  display:block;font-size:.68rem;font-weight:700;
+  color:var(--t2);letter-spacing:.03em;margin-bottom:6px;
+}
+.field input{
+  width:100%;
+  background:rgba(34,197,94,.04);
+  border:1.5px solid var(--g-bdr);
+  border-radius:8px;
+  padding:10px 13px;
+  font-family:var(--mono);font-size:.8rem;
+  color:var(--t1);
+  transition:border-color .15s,box-shadow .15s;outline:none;
+}
+.field input:focus{
+  border-color:var(--g1);
+  box-shadow:0 0 0 3px rgba(34,197,94,.12);
+}
+.field input::placeholder{color:var(--t4)}
+
+.err-msg{
+  display:none;font-size:.7rem;color:#F87171;font-weight:600;
+  margin-top:-8px;margin-bottom:12px;
+  padding:8px 12px;
+  background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:6px;
+}
+
+.btn-auth{
+  width:100%;height:42px;
+  background:linear-gradient(135deg,var(--g2),var(--g3));
+  border:none;border-radius:9px;
+  color:#fff;font-family:var(--sans);font-size:.84rem;font-weight:700;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:0 2px 12px rgba(34,197,94,.3);
+  transition:opacity .12s,transform .08s;
+}
+.btn-auth:hover{opacity:.9}
+.btn-auth:active{transform:scale(.99)}
+.btn-auth:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* ══ DECRYPT ══ */
+#decrypt{background:var(--bg);overflow:hidden}
+#decrypt::before{
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse at 0% 50%,rgba(34,197,94,.05) 0%,transparent 50%);
+  pointer-events:none;
+}
+
+.decrypt-body{
+  flex:1;min-height:0;
+  position:relative;z-index:1;
+  display:grid;
+  grid-template-columns:320px 1fr;
+}
+@media(max-width:640px){
+  .decrypt-body{grid-template-columns:1fr}
+  .log-panel{display:none}
+}
+
+/* Left control panel */
+.ctrl-panel{
+  background:var(--surf);
+  border-right:1px solid var(--g-bdr);
+  display:flex;flex-direction:column;
+  padding:14px;gap:10px;overflow-y:auto;
+}
+.ctrl-panel::-webkit-scrollbar{width:3px}
+.ctrl-panel::-webkit-scrollbar-thumb{background:var(--g-bdr);border-radius:2px}
+
+.key-block{
+  background:rgba(34,197,94,.06);
+  border:1px solid var(--g-bdr);
+  border-radius:8px;padding:11px 13px;
+}
+.key-label{
+  font-size:.58rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--g1);margin-bottom:5px;font-family:var(--mono);
+}
+.key-val{
+  font-family:var(--mono);font-size:.62rem;
+  color:var(--t2);word-break:break-all;line-height:1.65;
+}
+
+.info-block{
+  background:rgba(34,197,94,.04);
+  border:1px solid rgba(34,197,94,.15);border-left:3px solid var(--g-bdr2);
+  border-radius:0 7px 7px 0;
+  padding:9px 11px;
+  display:flex;align-items:flex-start;gap:9px;
+}
+.info-block svg{flex-shrink:0;margin-top:1px}
+.ib-title{font-size:.72rem;font-weight:700;color:var(--g1);margin-bottom:2px}
+.ib-body{font-size:.65rem;color:var(--t2);line-height:1.55}
+
+.stats-row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.s-card{
+  background:rgba(34,197,94,.04);border:1px solid var(--g-bdr);border-radius:7px;
+  padding:10px 11px;
+}
+.s-card .sv{
+  font-size:1.05rem;font-weight:800;font-variant-numeric:tabular-nums;
+  color:var(--t1);line-height:1;margin-bottom:3px;font-family:var(--mono);
+}
+.s-card .sl{font-size:.58rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--t3)}
+.s-card.ok  .sv{color:var(--g1)}
+.s-card.fail .sv{color:var(--red)}
+
+.btn-pick{
+  width:100%;height:40px;
+  background:linear-gradient(135deg,var(--g2),var(--g3));
+  border:none;border-radius:8px;
+  color:#fff;font-family:var(--sans);font-size:.82rem;font-weight:700;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  box-shadow:0 2px 10px rgba(34,197,94,.25);
+  transition:opacity .12s,transform .08s;
+}
+.btn-pick:hover{opacity:.9}
+.btn-pick:active{transform:scale(.99)}
+.btn-pick:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+.prog-block{display:none;flex-direction:column;gap:5px}
+.prog-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.prog-lbl{font-size:.68rem;font-weight:600;color:var(--t2)}
+.prog-pct{font-family:var(--mono);font-size:.68rem;color:var(--g1)}
+.prog-track{height:4px;background:rgba(34,197,94,.12);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--g2),var(--g1));border-radius:2px;transition:width .25s ease}
+
+.summary{
+  display:none;
+  padding:10px 13px;
+  background:rgba(34,197,94,.06);border:1px solid var(--g-bdr);border-radius:7px;
+  font-size:.74rem;color:var(--t2);line-height:1.5;
+}
+.summary strong{color:var(--g1);font-weight:700}
+
+/* Right log panel */
+.log-panel{
+  display:flex;flex-direction:column;overflow:hidden;
+  background:var(--bg);
+}
+.log-header{
+  flex-shrink:0;
+  padding:9px 16px;
+  background:var(--surf);
+  border-bottom:1px solid var(--g-bdr);
+  display:flex;align-items:center;gap:8px;
+}
+.log-title{font-size:.68rem;font-weight:700;color:var(--t2);letter-spacing:.05em;text-transform:uppercase;font-family:var(--mono)}
+.log-body{
+  flex:1;min-height:0;overflow-y:auto;
+  padding:12px 16px;
+  font-family:var(--mono);font-size:.65rem;line-height:2;
+  color:var(--t3);
+}
+.log-body::-webkit-scrollbar{width:3px}
+.log-body::-webkit-scrollbar-thumb{background:var(--g-bdr);border-radius:2px}
+
+.lok {color:var(--g1);font-weight:500}
+.lerr{color:#F87171;font-weight:500}
+.ldim{color:var(--t4)}
+</style>
+</head>
+<body>
+
+<!-- ════════ AUTH ════════ -->
+<div id="auth" class="state active">
+
+  <!-- Left branding panel -->
+  <div class="auth-left">
+    <div class="al-logo">
+      <div class="al-logo-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2L3.5 5.5v6.5c0 5.1 3.7 9.85 8.5 11 4.8-1.15 8.5-5.9 8.5-11V5.5L12 2z"
+                fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width="1.6"/>
+          <polyline points="8.5,12 11,14.5 16,9.5" stroke="#fff"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="al-logo-name">CloudGuard</div>
+        <div class="al-logo-ver">v4.2.1 - Recovery Console</div>
+      </div>
+    </div>
+
+    <h1 class="al-headline">Decrypt.<br><em>Restore.</em><br>Recover.</h1>
+    <p class="al-sub">Authorized admin access only. Authenticate with your token to retrieve the master AES-256 key and begin file restoration across all affected endpoints.</p>
+
+    <div class="al-feats">
+      <div class="al-feat">
+        <div class="al-feat-dot">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--g1)" stroke-width="2.5" aria-hidden="true"><polyline points="20,6 9,17 4,12"/></svg>
+        </div>
+        <span class="al-feat-text"><strong>AES-256-GCM</strong> multi-layer decryption</span>
+      </div>
+      <div class="al-feat">
+        <div class="al-feat-dot">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--g1)" stroke-width="2.5" aria-hidden="true"><polyline points="20,6 9,17 4,12"/></svg>
+        </div>
+        <span class="al-feat-text"><strong>Single master key</strong> restores all endpoints</span>
+      </div>
+      <div class="al-feat">
+        <div class="al-feat-dot">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--g1)" stroke-width="2.5" aria-hidden="true"><polyline points="20,6 9,17 4,12"/></svg>
+        </div>
+        <span class="al-feat-text"><strong>Timing-safe</strong> token authentication</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right form panel -->
+  <div class="auth-right">
+    <div class="auth-form-wrap">
+      <div class="auth-form-title">Admin Sign-in</div>
+      <div class="auth-form-sub">Enter your admin token to access the recovery console and retrieve the master decryption key.</div>
+
+      <div class="auth-body">
+        <div class="field">
+          <label for="tokenInput">Admin Token</label>
+          <input type="password" id="tokenInput" placeholder="Enter token..."
+                 autocomplete="current-password" aria-required="true"/>
+        </div>
+        <div class="err-msg" id="authError">Invalid token. Access denied.</div>
+        <button class="btn-auth" id="authBtn" onclick="authenticate()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <polyline points="20,6 9,17 4,12"/>
+          </svg>
+          Authenticate
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ════════ DECRYPT ════════ -->
+<div id="decrypt" class="state">
+  <div class="topnav">
+    <a class="tn-logo" href="#">
+      <div class="tn-logo-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2L3.5 5.5v6.5c0 5.1 3.7 9.85 8.5 11 4.8-1.15 8.5-5.9 8.5-11V5.5L12 2z"
+                fill="rgba(34,197,94,.15)" stroke="#22C55E" stroke-width="1.8"/>
+          <polyline points="8.5,12 11,14.5 16,9.5" stroke="#22C55E"
+                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="tn-logo-name">CloudGuard</div>
+        <div class="tn-logo-ver">v4.2.1</div>
+      </div>
+    </a>
+    <div class="tn-sep"></div>
+    <span class="tn-badge">Recovery Console</span>
+    <div class="tn-right">
+      <span class="tn-dot"></span>
+      <span class="tn-admin-badge">Admin Portal</span>
+    </div>
+  </div>
+
+  <div class="decrypt-body">
+
+    <div class="ctrl-panel" id="infoCol">
+
+      <div class="key-block">
+        <div class="key-label">Master AES-256 Key</div>
+        <div class="key-val" id="keyVal">Retrieving key...</div>
+      </div>
+
+      <div class="info-block">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+             stroke="var(--g1)" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <div>
+          <div class="ib-title">One key restores all endpoints</div>
+          <div class="ib-body">Select the target folder. CloudGuard peels all protection layers automatically.</div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="s-card ok">
+          <div class="sv" id="statOk">0</div>
+          <div class="sl">Restored</div>
+        </div>
+        <div class="s-card fail">
+          <div class="sv" id="statFail">0</div>
+          <div class="sl">Skipped</div>
+        </div>
+      </div>
+
+      <button class="btn-pick" id="decryptBtn" onclick="startDecrypt()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <path d="M2 13.5V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/>
+          <path d="m22 16-4 4-4-4"/>
+          <path d="M18 20V12"/>
+        </svg>
+        Select Folder and Decrypt
+      </button>
+
+      <div class="prog-block" id="progBlock">
+        <div class="prog-row">
+          <span class="prog-lbl" id="progLabel">Decrypting...</span>
+          <span class="prog-pct" id="progPct">0%</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+      </div>
+
+      <div class="summary" id="summary"></div>
+
+    </div>
+
+    <div class="log-panel">
+      <div class="log-header">
+        <span class="tn-dot"></span>
+        <span class="log-title">Recovery Log</span>
+      </div>
+      <div class="log-body" id="logBody" role="log" aria-live="polite"></div>
+    </div>
+
+  </div>
+</div>
+
+
+<script>
+let masterKey = null;
+let okCount   = 0;
+let failCount = 0;
+
+async function authenticate() {
+  const token = document.getElementById('tokenInput').value.trim();
+  const errEl = document.getElementById('authError');
+  const btn   = document.getElementById('authBtn');
+  if (!token) { errEl.style.display='block'; errEl.textContent='Token required.'; return; }
+
+  btn.disabled    = true;
+  btn.textContent = 'Authenticating...';
+  errEl.style.display = 'none';
+
+  try {
+    const r = await fetch('/api/admin', { headers:{ 'X-Admin-Token': token } });
+    if (!r.ok) throw new Error();
+    const d   = await r.json();
+    masterKey = d.key;
+    document.getElementById('keyVal').textContent = masterKey;
+    showDecrypt();
+  } catch {
+    errEl.style.display  = 'block';
+    errEl.textContent    = 'Invalid token. Access denied.';
+    btn.disabled         = false;
+    btn.textContent      = 'Authenticate';
+    gsap.from('#authError', { opacity:0, y:-4, duration:.25, ease:'power2.out' });
+  }
+}
+
+function showDecrypt() {
+  localStorage.removeItem('cg_session');
+  document.getElementById('auth').classList.remove('active');
+  document.getElementById('decrypt').classList.add('active');
+  const visItems = [...document.querySelectorAll('#infoCol > *')]
+    .filter(el => getComputedStyle(el).display !== 'none');
+  gsap.fromTo(visItems,
+    { y:14, opacity:0 },
+    { y:0, opacity:1, duration:.4, stagger:.07, ease:'power2.out' }
+  );
+}
+
+async function startDecrypt() {
+  if (!masterKey) return;
+  const btn = document.getElementById('decryptBtn');
+  btn.disabled    = true;
+  btn.textContent = 'Select folder...';
+
+  let root;
+  try {
+    root = await window.showDirectoryPicker({ mode:'readwrite' });
+  } catch {
+    btn.disabled    = false;
+    btn.textContent = 'Select Folder and Decrypt';
+    return;
+  }
+
+  const pb = document.getElementById('progBlock');
+  pb.style.display = 'flex';
+
+  log('ldim', 'Importing master key...');
+  const raw = Uint8Array.from(atob(masterKey), c => c.charCodeAt(0));
+  let aesKey;
+  try {
+    aesKey = await crypto.subtle.importKey('raw', raw, { name:'AES-GCM' }, false, ['decrypt']);
+  } catch {
+    log('lerr', 'Invalid key format. Aborting.');
+    btn.disabled    = false;
+    btn.textContent = 'Select Folder and Decrypt';
+    return;
+  }
+
+  log('ldim', 'Collecting files...');
+  const handles = [];
+  await collectFiles(root, root.name, handles);
+
+  const toDecrypt = handles.filter(h => !h.name.startsWith('__cloudguard'));
+  log('ldim', `${toDecrypt.length} files found`);
+
+  okCount = 0; failCount = 0;
+
+  for (let i = 0; i < toDecrypt.length; i++) {
+    const { handle, name } = toDecrypt[i];
+    try {
+      let layers = 0, keepGoing = true;
+      while (keepGoing && layers < 20) {
+        const file = await handle.getFile();
+        const buf  = new Uint8Array(await file.arrayBuffer());
+        if (buf.length < 13) { keepGoing = false; break; }
+        const iv  = buf.slice(0, 12);
+        const enc = buf.slice(12);
+        let plain;
+        try {
+          plain = await crypto.subtle.decrypt({ name:'AES-GCM', iv }, aesKey, enc);
+        } catch {
+          keepGoing = false; break;
+        }
+        const wr = await handle.createWritable();
+        await wr.write(plain); await wr.close();
+        layers++;
+      }
+      if (layers > 0) {
+        okCount++;
+        document.getElementById('statOk').textContent = okCount;
+        log('lok', layers > 1 ? `Restored: ${name}  [${layers} layers]` : `Restored: ${name}`);
+      } else {
+        failCount++;
+        document.getElementById('statFail').textContent = failCount;
+        log('lerr', `Skipped:  ${name}`);
+      }
+    } catch {
+      failCount++;
+      document.getElementById('statFail').textContent = failCount;
+      log('lerr', `Skipped:  ${name}`);
+    }
+    setProg(Math.round(((i+1)/toDecrypt.length)*100), `Restoring ${i+1}/${toDecrypt.length}...`);
+  }
+
+  const sumEl = document.getElementById('summary');
+  sumEl.style.display = 'block';
+  sumEl.innerHTML = `<strong>${okCount} files restored.</strong> ${failCount > 0 ? `${failCount} skipped.` : 'All files recovered successfully.'}`;
+  gsap.from(sumEl, { opacity:0, y:8, duration:.4, ease:'power2.out' });
+  btn.disabled    = false;
+  btn.textContent = 'Select Folder and Decrypt';
+}
+
+async function collectFiles(dir, path, out) {
+  for await (const [name, handle] of dir.entries()) {
+    if (handle.kind === 'directory') await collectFiles(handle, `${path}/${name}`, out);
+    else out.push({ handle, name });
+  }
+}
+
+function setProg(pct, label) {
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('progPct').textContent  = pct + '%';
+  if (label) document.getElementById('progLabel').textContent = label;
+}
+
+function log(cls, msg) {
+  const el  = document.getElementById('logBody');
+  const ts  = new Date().toLocaleTimeString('en-US',{ hour12:false });
+  const div = document.createElement('div');
+  div.className   = cls;
+  div.textContent = `${ts}  ${msg}`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+document.getElementById('tokenInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') authenticate();
+});
+</script>
+</body>
+</html>

